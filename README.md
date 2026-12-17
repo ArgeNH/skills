@@ -36,14 +36,26 @@ In Claude Code you can also type `/reviewing-app-flows`.
 
 ## What you get
 
-- A summary with the verdict and the number of failures and improvements.
-- One section per flow, with a BPMN-style diagram that marks the steps with failures.
-- Short findings: what happens and how to fix it, without code or file names.
+- A summary with the verdict and a heat map of failures per flow: critical, high, medium and low.
+- Failures that only show up between flows, such as deleting something that another flow still uses.
+- What to fix first, and the improvements most worth making.
+- One section per flow, with a BPMN-style diagram that colors the steps with failures.
+- Short findings: what happens and a suggested fix, without code or file names.
 - A list of what could not be verified.
 
 The report is an artifact if your agent can publish them, or a local HTML file if not. It is written in your language; section labels come in English and Spanish.
 
 The skill tells the agent not to change your repository. It reviews by reading the code, so it does not replace testing the app.
+
+## Contribute
+
+`node scripts/check.mjs` renders the report in headless Chrome and checks it. To run it before every commit:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+When you change the instructions in `SKILL.md`, also run the [evals](evals/README.md).
 
 ## License
 

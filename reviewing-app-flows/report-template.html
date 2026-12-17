@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f4f4f1);--soft:light-dark(#5a5a56,#b4b4ae);--plane:light-dark(#e6e6e2,#2b2b29);--line:light-dark(#c9c9c4,#454541)}
+:root{--critical:#b3121d;--high:#f26b1d;--medium:#ffc92e;--low:#ffe9a8}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk","Helvetica Neue",Arial,sans-serif;overflow-wrap:break-word}
@@ -18,17 +19,22 @@ h3{font-size:16px;font-weight:600;margin:24px 0 0}
 p{margin:0}.soft{color:var(--soft)}
 .totals{display:flex;flex-wrap:wrap;gap:12px}
 .totals p{background:var(--plane);padding:14px 20px;flex:1 1 130px}
-.totals p.hot{background:#ffe600;color:#111}
+.critical{background:var(--critical);color:#fff}.high{background:var(--high);color:#111}.medium{background:var(--medium);color:#111}.low{background:var(--low);color:#111}
+.totals p.critical{background:var(--critical)}
 .totals b{display:block;font-size:40px;line-height:1.1;font-weight:500}
-nav{margin-top:32px;border-top:1px solid var(--line)}
-nav a{display:flex;justify-content:space-between;gap:16px;min-height:44px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
-nav a:hover span:first-child{text-decoration:underline}
-nav a span:last-child{color:var(--soft);text-align:end}
+nav{margin-top:32px}
+table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:3px}
+thead th{font-size:13px;font-weight:500;width:104px;padding:8px 0}thead th:first-child{width:auto;text-align:start}
+tbody th{text-align:start;font-weight:500}tbody small{display:block;font-size:13px;font-weight:400;color:var(--soft)}
+tbody a{display:block;padding:10px 8px 10px 0;color:inherit;text-decoration:none}tbody a:hover{text-decoration:underline}
+td{height:52px;text-align:center;font-size:20px;font-weight:500}td.none{background:var(--plane)}
+ol{margin:0;padding:0 0 0 24px}ol li{display:list-item;padding:10px 0 10px 4px}ol a{color:var(--soft);font-size:14px}
+.top{border-top:0;padding:0 0 36px}
 :focus-visible{outline:3px solid currentColor;outline-offset:3px}
 section{padding:36px 0;border-top:2px solid var(--ink)}
 ul{list-style:none;margin:0;padding:0}
-li{display:grid;grid-template-columns:80px minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
-.sev{font-size:14px}.sev.high{font-weight:700}
+li{display:grid;grid-template-columns:88px minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.sev{font-size:14px}.chip{display:inline-block;font-size:13px;font-weight:500;padding:2px 9px;border-radius:4px}
 .what{font-weight:500}
 #unverified li{display:block}
 .sev small{display:block;font-size:13px;font-weight:400;color:var(--soft)}
@@ -38,8 +44,8 @@ svg{display:block;font-size:13px;fill:var(--ink)}
 svg .lane{fill:none;stroke:var(--line)}svg .who{font-weight:600}
 svg .shape{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}svg .end{stroke-width:4}
 svg .edge{fill:none;stroke:var(--ink);stroke-width:1.5}
-svg .bug{fill:#ffe600}svg .on-bug{fill:#111}
-@media(max-width:600px){.totals p{flex-basis:40%}li{grid-template-columns:minmax(0,1fr);gap:2px}}
+svg .critical{fill:var(--critical)}svg .high{fill:var(--high)}svg .medium{fill:var(--medium)}svg .low{fill:var(--low)}svg .on-bug{fill:#111}svg .on-critical{fill:#fff}
+@media(max-width:600px){thead th{width:50px}.totals p{flex-basis:40%}li{grid-template-columns:minmax(0,1fr);gap:2px}}
 header{position:relative}
 header>p:first-of-type{padding-right:60px}
 #theme{position:absolute;top:28px;right:20px;width:44px;height:44px;padding:10px;border:1px solid var(--line);border-radius:50%;background:none;color:inherit;cursor:pointer}
@@ -59,6 +65,7 @@ document.getElementById('theme').addEventListener('click',()=>{
   root.dataset.theme=now==='dark'?'light':'dark';
   try{localStorage.setItem('flow-review-theme',root.dataset.theme)}catch{}
 });
+const SEVERITY=['critical','high','medium','low'];
 // BPMN-style: one lane per actor, one column per step. Step = [actor, text] or [actor, yes/no question, what happens on "no"].
 function diagram(flow,T,el){
   const COL=184,LINE=16,HALF=72;
@@ -67,8 +74,8 @@ function diagram(flow,T,el){
   const add=(tag,at,text)=>{const e=document.createElementNS(svg.namespaceURI,tag);for(const k in at)e.setAttribute(k,at[k]);if(text)e.textContent=text;svg.append(e)};
   const lines=(list,x,y,cls='')=>list.forEach((t,i)=>add('text',{x,y:y+i*LINE,'text-anchor':'middle',class:cls},t));
   const arrow=(path,x,y,down)=>{add('path',{d:path,class:'edge'});add('path',{d:down?`M${x-5} ${y-8}L${x} ${y}L${x+5} ${y-8}z`:`M${x-8} ${y-5}L${x} ${y}L${x-8} ${y+5}z`})};
-  const buggy=new Set(flow.findings.filter(f=>f.type==='bug').map(f=>f.step));
-  const steps=flow.steps.map(([who,text,no],i)=>({who,no:no&&wrap(no),text:wrap((i+1)+'. '+text),bug:buggy.has(i+1),x:170+i*COL}));
+  const worst=new Map();for(const s of [...SEVERITY].reverse())for(const f of flow.findings)if(f.type==='bug'&&f.severity===s&&f.step)worst.set(f.step,s);
+  const steps=flow.steps.map(([who,text,no],i)=>({who,no:no&&wrap(no),text:wrap((i+1)+'. '+text),bug:worst.get(i+1),x:170+i*COL}));
   const lanes=new Map();let top=1;
   for(const who of new Set(steps.map(s=>s.who))){
     const mine=steps.filter(s=>s.who===who);
@@ -84,7 +91,7 @@ function diagram(flow,T,el){
     const y=lanes.get(s.who).cy,half=s.no?24:HALF,left=s.x-half,mid=i?s.x-COL/2:(px+left)/2;
     arrow(`M${px} ${py}H${mid}V${y}H${left}`,left,y);
     if(s.no){
-      add('path',{d:`M${left} ${y}L${s.x} ${y-24}L${s.x+24} ${y}L${s.x} ${y+24}z`,class:'shape'+(s.bug?' bug':'')});
+      add('path',{d:`M${left} ${y}L${s.x} ${y-24}L${s.x+24} ${y}L${s.x} ${y+24}z`,class:'shape'+(s.bug?' '+s.bug:'')});
       lines(s.text,s.x,y-32-(s.text.length-1)*LINE);
       add('text',{x:s.x+28,y:y-6},T.yes);add('text',{x:s.x+8,y:y+38},T.no);
       arrow(`M${s.x} ${y+24}V${y+46}`,s.x,y+46,true);
@@ -92,8 +99,8 @@ function diagram(flow,T,el){
       lines(s.no,s.x,y+82);
     }else{
       const h=s.text.length*LINE+24;
-      add('rect',{x:left,y:y-h/2,width:HALF*2,height:h,rx:8,class:'shape'+(s.bug?' bug':'')});
-      lines(s.text,s.x,y-(s.text.length-1)*LINE/2+4,s.bug?'on-bug':'');
+      add('rect',{x:left,y:y-h/2,width:HALF*2,height:h,rx:8,class:'shape'+(s.bug?' '+s.bug:'')});
+      lines(s.text,s.x,y-(s.text.length-1)*LINE/2+4,s.bug?'on-bug on-'+s.bug:'');
     }
     px=s.x+half;py=y;
   });
@@ -103,17 +110,17 @@ function diagram(flow,T,el){
   svg.setAttribute('width',width);svg.setAttribute('height',top+1);
   svg.setAttribute('role','img');
   svg.setAttribute('aria-label',T.diagram+': '+flow.steps.map(([w,t,n],i)=>`${i+1}. ${w}: ${t}${n?` ${T.no}: ${n}`:''}`).join('; '));
-  const fig=el('figure','',svg,...(buggy.size&&steps.some(s=>s.bug)?[el('figcaption','',T.legend)]:[]));
+  const fig=el('figure','',svg,...(worst.size?[el('figcaption','',T.legend)]:[]));
   fig.tabIndex=0;fig.setAttribute('role','group');fig.setAttribute('aria-label',T.diagram+': '+flow.name);
   return fig;
 }
 function render(d){
   const T={
-    es:{title:'Revisión de flujos',flows:'Flujos',bug:'Fallos',improvement:'Mejoras',high:'Alta',medium:'Media',low:'Baja',urgent:'Graves',ok:'Sin hallazgos',unverified:'No verificado',step:'Paso',yes:'Sí',no:'No',diagram:'Diagrama del flujo',legend:'En amarillo, los pasos con fallos.',theme:'Cambiar entre modo claro y oscuro'},
-    en:{title:'Flow review',flows:'Flows',bug:'Failures',improvement:'Improvements',high:'High',medium:'Medium',low:'Low',urgent:'Severe',ok:'No findings',unverified:'Not verified',step:'Step',yes:'Yes',no:'No',diagram:'Flow diagram',legend:'Steps with failures are in yellow.',theme:'Switch between light and dark mode'}
+    es:{title:'Revisión de flujos',flows:'Flujos',bug:'Fallos',improvement:'Mejoras',critical:'Crítico',high:'Alto',medium:'Medio',low:'Bajo',urgent:'Críticos',first:'Corregir primero',better:'Mejoras recomendadas',fix:'Sugerencia: ',flow:'Flujo',ok:'Sin hallazgos',unverified:'No verificado',step:'Paso',yes:'Sí',no:'No',diagram:'Diagrama del flujo',legend:'El color de un paso indica la gravedad de su fallo.',theme:'Cambiar entre modo claro y oscuro'},
+    en:{title:'Flow review',flows:'Flows',bug:'Failures',improvement:'Improvements',critical:'Critical',high:'High',medium:'Medium',low:'Low',urgent:'Critical',first:'Fix first',better:'Recommended improvements',fix:'Suggestion: ',flow:'Flow',ok:'No findings',unverified:'Not verified',step:'Step',yes:'Yes',no:'No',diagram:'Flow diagram',legend:'A colored step has a failure; the color is its severity.',theme:'Switch between light and dark mode'}
   }[d.lang==='es'?'es':'en'];
   const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e};
-  const order=['high','medium','low'];
+  const order=SEVERITY;
   const all=d.flows.flatMap(f=>f.findings);
   for(const f of all)if(!order.includes(f.severity)||!['bug','improvement'].includes(f.type))throw new Error('Invalid finding: '+JSON.stringify(f));
   for(const f of d.flows){
@@ -122,7 +129,10 @@ function render(d){
   }
   const of=(list,type)=>list.filter(f=>f.type===type).sort((a,b)=>order.indexOf(a.severity)-order.indexOf(b.severity));
   const total=(n,label,cls)=>el('p',cls,el('b','',String(n)),label);
-  const severe=all.filter(f=>f.type==='bug'&&f.severity==='high').length;
+  const count=(flow,s)=>flow.findings.filter(f=>f.type==='bug'&&f.severity===s).length;
+  // Hottest flow first; ties keep the agent's risk order.
+  d.flows.sort((a,b)=>{for(const s of order){const n=count(b,s)-count(a,s);if(n)return n}return 0});
+  const critical=d.flows.reduce((n,f)=>n+count(f,'critical'),0);
 
   document.documentElement.lang=d.lang==='es'?'es':'en';
   document.title=T.title+': '+d.app;
@@ -131,18 +141,29 @@ function render(d){
   document.querySelector('header').append(
     el('p','soft',[T.title,d.app,d.date].join(' · ')),
     el('h1','',d.verdict),
-    el('div','totals',total(severe,T.urgent,severe?'hot':''),total(of(all,'bug').length,T.bug),total(of(all,'improvement').length,T.improvement),total(d.flows.length,T.flows)),
+    el('div','totals',total(critical,T.urgent,critical?'critical':''),total(of(all,'bug').length,T.bug),total(of(all,'improvement').length,T.improvement),total(d.flows.length,T.flows)),
     nav);
   const main=document.querySelector('main');main.replaceChildren();
+  const head=(text,scope)=>{const h=el('th','',text);h.scope=scope;return h};
+  const rows=el('tbody','');
+  nav.append(el('table','',el('thead','',el('tr','',head(T.flow,'col'),...order.map(s=>head(T[s],'col')))),rows));
+  const link=(text,i)=>{const a=el('a','',text);a.href='#flow-'+(i+1);return a};
+  const everything=d.flows.flatMap((flow,i)=>flow.findings.map(f=>({...f,flow,i})));
+  for(const [type,title] of [['bug',T.first],['improvement',T.better]]){
+    const top=of(everything,type).slice(0,5);
+    if(top.length)main.append(el('section','top',el('h2','',title),el('ol','',...top.map(f=>el('li','',f.fix+' ',link(f.flow.name+(f.step?', '+T.step.toLowerCase()+' '+f.step:''),f.i))))));
+  }
 
   d.flows.forEach((flow,i)=>{
     const groups=['bug','improvement'].map(t=>[T[t],of(flow.findings,t)]).filter(g=>g[1].length);
-    const link=el('a','',el('span','',flow.name),el('span','',groups.map(([label,g])=>label+' '+g.length).join(' · ')||T.ok));
-    link.href='#flow-'+(i+1);nav.append(link);
+    const name=head('','row'),better=of(flow.findings,'improvement').length;
+    name.append(link(flow.name,i));
+    name.lastChild.append(el('small','',better?T.improvement+': '+better:flow.findings.length?'':T.ok));
+    rows.append(el('tr','',name,...order.map(s=>{const n=count(flow,s);return el('td',n?s:'none',n?String(n):'')})));
     const s=el('section','',el('h2','',flow.name),el('p','soft',flow.summary||''),diagram(flow,T,el));
     s.id='flow-'+(i+1);
     for(const [label,g] of groups)s.append(el('h3','',label),el('ul','',...g.map(f=>
-      el('li','',el('span','sev '+f.severity,T[f.severity],...(f.step?[el('small','',T.step+' '+f.step)]:[])),el('div','',el('p','what',f.what),el('p','soft',f.fix))))));
+      el('li','',el('div','sev',el('span',f.type==='bug'?'chip '+f.severity:'',T[f.severity]),...(f.step?[el('small','',T.step+' '+f.step)]:[])),el('div','',el('p','what',f.what),el('p','soft',T.fix+f.fix))))));
     if(!groups.length)s.append(el('h3','',T.ok));
     main.append(s);
   });
