@@ -31,11 +31,20 @@ The review is read-only: the repository stays exactly as it was.
 Follow entry → logic → storage or external service → response. Locate with `rg -n` and read only that range; read shared parts (session, HTTP client, validation) once. Check:
 
 - **Input:** validation and permissions, on the server too.
-- **States:** loading, empty, error and retry.
+- **States:** loading, empty and retry.
+- **Errors:** follow each one from where it occurs to the screen. The user learns what happened and what to do next; an error that is swallowed, only logged or shown as success is a failure.
 - **Data:** double submit, concurrency, partial saves, loss.
 - **Exit:** clear confirmation, no dead ends.
+- **Misuse:** try on paper to skip a step, repeat it, do it out of order, and abandon halfway. The server refuses the first three where they cause harm, and abandoning leaves nothing half done.
 
 A **failure** requires having read the path that causes it, including the layer that could prevent it (server, database rules). When something is defined several times, as in migrations, the latest version counts. Whatever you could not confirm goes in `unverified`, and so do flows you did not review.
+
+**Refute every `high` failure before reporting it.** Assume it is wrong and search for what would prevent it: callers, middleware, database constraints and triggers, the external service's own guarantees. Then:
+
+- Found a guard that covers it: drop the finding.
+- Found none, and the path is fully read: report it.
+- Part of the path is out of reach: move it to `unverified` and say what is missing.
+
 Run the app only if it is already running or the user asks.
 
 ## 3. Findings
