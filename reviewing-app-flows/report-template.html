@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flow review</title>
+<meta name="claude:search" content="App flow review report. Lists every user flow of an application with its failures and suggested improvements, ranked by severity, plus what could not be verified. Plain black on white page with a summary of counts and one section per flow.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1a19);--ink:light-dark(#111,#f4f4f1);--soft:light-dark(#5a5a56,#b4b4ae);--plane:light-dark(#e6e6e2,#2b2b29);--line:light-dark(#c9c9c4,#454541)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk","Helvetica Neue",Arial,sans-serif;overflow-wrap:break-word}
+header,main{max-width:1080px;margin:auto;padding:40px 20px}
+main{padding-top:0}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.08;font-weight:500;margin:8px 0 28px;max-width:22ch;text-wrap:balance}
+h2{font-size:24px;line-height:1.2;font-weight:500;margin:0}
+h3{font-size:16px;font-weight:600;margin:24px 0 0}
+p{margin:0}.soft{color:var(--soft)}
+.totals{display:flex;flex-wrap:wrap;gap:12px}
+.totals p{background:var(--plane);padding:14px 20px;flex:1 1 130px}
+.totals p.hot{background:#ffe600;color:#111}
+.totals b{display:block;font-size:40px;line-height:1.1;font-weight:500}
+nav{margin-top:32px;border-top:1px solid var(--line)}
+nav a{display:flex;justify-content:space-between;gap:16px;min-height:44px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+nav a:hover span:first-child{text-decoration:underline}
+nav a span:last-child{color:var(--soft);text-align:end}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+section{padding:36px 0;border-top:2px solid var(--ink)}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:80px minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.sev{font-size:14px}.sev.high{font-weight:700}
+.what{font-weight:500}
+#unverified li{display:block}
+.sev small{display:block;font-size:13px;font-weight:400;color:var(--soft)}
+figure{margin:20px 0 0;overflow-x:auto}
+figcaption{font-size:13px;color:var(--soft);position:sticky;left:0}
+svg{display:block;font-size:13px;fill:var(--ink)}
+svg .lane{fill:none;stroke:var(--line)}svg .who{font-weight:600}
+svg .shape{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}svg .end{stroke-width:4}
+svg .edge{fill:none;stroke:var(--ink);stroke-width:1.5}
+svg .bug{fill:#ffe600}svg .on-bug{fill:#111}
+@media(max-width:600px){.totals p{flex-basis:40%}li{grid-template-columns:minmax(0,1fr);gap:2px}}
+</style>
+</head>
+<body>
+<header></header>
+<main><p>The report could not be shown: its data is malformed.</p></main>
+<script>
+// BPMN-style: one lane per actor, one column per step. Step = [actor, text] or [actor, yes/no question, what happens on "no"].
+function diagram(flow,T,el){
+  const COL=184,LINE=16,HALF=72;
+  const wrap=s=>s.split(/\s+/).reduce((l,w)=>{const last=l[l.length-1];if(last&&(last+' '+w).length<=19)l[l.length-1]=last+' '+w;else l.push(w);return l},[]);
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  const add=(tag,at,text)=>{const e=document.createElementNS(svg.namespaceURI,tag);for(const k in at)e.setAttribute(k,at[k]);if(text)e.textContent=text;svg.append(e)};
+  const lines=(list,x,y,cls='')=>list.forEach((t,i)=>add('text',{x,y:y+i*LINE,'text-anchor':'middle',class:cls},t));
+  const arrow=(path,x,y,down)=>{add('path',{d:path,class:'edge'});add('path',{d:down?`M${x-5} ${y-8}L${x} ${y}L${x+5} ${y-8}z`:`M${x-8} ${y-5}L${x} ${y}L${x-8} ${y+5}z`})};
+  const buggy=new Set(flow.findings.filter(f=>f.type==='bug').map(f=>f.step));
+  const steps=flow.steps.map(([who,text,no],i)=>({who,no:no&&wrap(no),text:wrap((i+1)+'. '+text),bug:buggy.has(i+1),x:170+i*COL}));
+  const lanes=new Map();let top=1;
+  for(const who of new Set(steps.map(s=>s.who))){
+    const mine=steps.filter(s=>s.who===who);
+    const up=Math.max(...mine.map(s=>s.no?s.text.length*LINE+32:s.text.length*LINE/2+12));
+    const down=Math.max(...mine.map(s=>s.no?76+s.no.length*LINE:s.text.length*LINE/2+12));
+    lanes.set(who,{top,cy:top+30+up,h:up+down+44});top+=up+down+44;
+  }
+  const width=170+steps.length*COL-40;
+  for(const [who,l] of lanes){add('rect',{x:1,y:l.top,width:width-2,height:l.h,class:'lane'});add('text',{x:12,y:l.top+20,class:'who'},who)}
+  let px=52,py=lanes.get(steps[0].who).cy;
+  add('circle',{cx:38,cy:py,r:14,class:'shape'});
+  steps.forEach((s,i)=>{
+    const y=lanes.get(s.who).cy,half=s.no?24:HALF,left=s.x-half,mid=i?s.x-COL/2:(px+left)/2;
+    arrow(`M${px} ${py}H${mid}V${y}H${left}`,left,y);
+    if(s.no){
+      add('path',{d:`M${left} ${y}L${s.x} ${y-24}L${s.x+24} ${y}L${s.x} ${y+24}z`,class:'shape'+(s.bug?' bug':'')});
+      lines(s.text,s.x,y-32-(s.text.length-1)*LINE);
+      add('text',{x:s.x+28,y:y-6},T.yes);add('text',{x:s.x+8,y:y+38},T.no);
+      arrow(`M${s.x} ${y+24}V${y+46}`,s.x,y+46,true);
+      add('circle',{cx:s.x,cy:y+56,r:9,class:'shape end'});
+      lines(s.no,s.x,y+82);
+    }else{
+      const h=s.text.length*LINE+24;
+      add('rect',{x:left,y:y-h/2,width:HALF*2,height:h,rx:8,class:'shape'+(s.bug?' bug':'')});
+      lines(s.text,s.x,y-(s.text.length-1)*LINE/2+4,s.bug?'on-bug':'');
+    }
+    px=s.x+half;py=y;
+  });
+  const endX=width-34;
+  arrow(`M${px} ${py}H${endX-14}`,endX-14,py);
+  add('circle',{cx:endX,cy:py,r:12,class:'shape end'});
+  svg.setAttribute('width',width);svg.setAttribute('height',top+1);
+  svg.setAttribute('role','img');
+  svg.setAttribute('aria-label',T.diagram+': '+flow.steps.map(([w,t,n],i)=>`${i+1}. ${w}: ${t}${n?` ${T.no}: ${n}`:''}`).join('; '));
+  const fig=el('figure','',svg,...(buggy.size&&steps.some(s=>s.bug)?[el('figcaption','',T.legend)]:[]));
+  fig.tabIndex=0;fig.setAttribute('role','group');fig.setAttribute('aria-label',T.diagram+': '+flow.name);
+  return fig;
+}
+function render(d){
+  const T={
+    es:{title:'Revisión de flujos',flows:'Flujos',bug:'Fallos',improvement:'Mejoras',high:'Alta',medium:'Media',low:'Baja',urgent:'Graves',ok:'Sin hallazgos',unverified:'No verificado',step:'Paso',yes:'Sí',no:'No',diagram:'Diagrama del flujo',legend:'En amarillo, los pasos con fallos.'},
+    en:{title:'Flow review',flows:'Flows',bug:'Failures',improvement:'Improvements',high:'High',medium:'Medium',low:'Low',urgent:'Severe',ok:'No findings',unverified:'Not verified',step:'Step',yes:'Yes',no:'No',diagram:'Flow diagram',legend:'Steps with failures are in yellow.'}
+  }[d.lang==='es'?'es':'en'];
+  const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e};
+  const order=['high','medium','low'];
+  const all=d.flows.flatMap(f=>f.findings);
+  for(const f of all)if(!order.includes(f.severity)||!['bug','improvement'].includes(f.type))throw new Error('Invalid finding: '+JSON.stringify(f));
+  for(const f of d.flows){
+    if(!f.steps?.length||f.steps.some(s=>!Array.isArray(s)||s.length<2))throw new Error('Invalid steps: '+f.name);
+    if(f.findings.some(x=>x.step!==undefined&&!f.steps[x.step-1]))throw new Error('Invalid finding step: '+f.name);
+  }
+  const of=(list,type)=>list.filter(f=>f.type===type).sort((a,b)=>order.indexOf(a.severity)-order.indexOf(b.severity));
+  const total=(n,label,cls)=>el('p',cls,el('b','',String(n)),label);
+  const severe=all.filter(f=>f.type==='bug'&&f.severity==='high').length;
+
+  document.documentElement.lang=d.lang==='es'?'es':'en';
+  document.title=T.title+': '+d.app;
+  const nav=el('nav');nav.setAttribute('aria-label',T.flows);
+  document.querySelector('header').append(
+    el('p','soft',[T.title,d.app,d.date].join(' · ')),
+    el('h1','',d.verdict),
+    el('div','totals',total(severe,T.urgent,severe?'hot':''),total(of(all,'bug').length,T.bug),total(of(all,'improvement').length,T.improvement),total(d.flows.length,T.flows)),
+    nav);
+  const main=document.querySelector('main');main.replaceChildren();
+
+  d.flows.forEach((flow,i)=>{
+    const groups=['bug','improvement'].map(t=>[T[t],of(flow.findings,t)]).filter(g=>g[1].length);
+    const link=el('a','',el('span','',flow.name),el('span','',groups.map(([label,g])=>label+' '+g.length).join(' · ')||T.ok));
+    link.href='#flow-'+(i+1);nav.append(link);
+    const s=el('section','',el('h2','',flow.name),el('p','soft',flow.summary||''),diagram(flow,T,el));
+    s.id='flow-'+(i+1);
+    for(const [label,g] of groups)s.append(el('h3','',label),el('ul','',...g.map(f=>
+      el('li','',el('span','sev '+f.severity,T[f.severity],...(f.step?[el('small','',T.step+' '+f.step)]:[])),el('div','',el('p','what',f.what),el('p','soft',f.fix))))));
+    if(!groups.length)s.append(el('h3','',T.ok));
+    main.append(s);
+  });
+  if(d.unverified?.length){
+    const s=el('section','',el('h2','',T.unverified),el('ul','',...d.unverified.map(u=>el('li','',u))));
+    s.id='unverified';main.append(s);
+  }
+}
+</script>
