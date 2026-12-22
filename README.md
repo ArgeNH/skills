@@ -40,7 +40,7 @@ In Claude Code you can also type `/reviewing-app-flows`.
 - Failures that only show up between flows, such as deleting something that another flow still uses.
 - What to fix first, and the improvements most worth making.
 - One section per flow, with a BPMN-style diagram that colors the steps with failures.
-- Short findings: what happens and a suggested fix, without code or file names.
+- Short findings in plain words: what happens and a suggested fix, with the lines that cause it, how certain it is and which versions have it.
 - A list of what could not be verified.
 
 The report is an artifact if your agent can publish them, or a local HTML file if not. It is written in your language; section labels come in English and Spanish.

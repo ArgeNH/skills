@@ -38,6 +38,7 @@ li{display:grid;grid-template-columns:88px minmax(0,1fr);gap:16px;padding:14px 0
 .what{font-weight:500}
 #unverified li{display:block}
 .sev small{display:block;font-size:13px;font-weight:400;color:var(--soft)}
+.src{font-size:13px;color:var(--soft);margin-top:6px}.src code{display:block;overflow-wrap:anywhere}
 figure{margin:20px 0 0;overflow-x:auto}
 figcaption{font-size:13px;color:var(--soft);position:sticky;left:0}
 svg{display:block;font-size:13px;fill:var(--ink)}
@@ -116,13 +117,14 @@ function diagram(flow,T,el){
 }
 function render(d){
   const T={
-    es:{title:'Revisión de flujos',flows:'Flujos',bug:'Fallos',improvement:'Mejoras',critical:'Crítico',high:'Alto',medium:'Medio',low:'Bajo',urgent:'Críticos',first:'Corregir primero',better:'Mejoras recomendadas',fix:'Sugerencia: ',flow:'Flujo',ok:'Sin hallazgos',unverified:'No verificado',step:'Paso',yes:'Sí',no:'No',diagram:'Diagrama del flujo',legend:'El color de un paso indica la gravedad de su fallo.',theme:'Cambiar entre modo claro y oscuro'},
-    en:{title:'Flow review',flows:'Flows',bug:'Failures',improvement:'Improvements',critical:'Critical',high:'High',medium:'Medium',low:'Low',urgent:'Critical',first:'Fix first',better:'Recommended improvements',fix:'Suggestion: ',flow:'Flow',ok:'No findings',unverified:'Not verified',step:'Step',yes:'Yes',no:'No',diagram:'Flow diagram',legend:'A colored step has a failure; the color is its severity.',theme:'Switch between light and dark mode'}
+    es:{title:'Revisión de flujos',flows:'Flujos',bug:'Fallos',improvement:'Mejoras',critical:'Crítico',high:'Alto',medium:'Medio',low:'Bajo',urgent:'Críticos',first:'Corregir primero',better:'Mejoras recomendadas',fix:'Sugerencia: ',flow:'Flujo',ok:'Sin hallazgos',unverified:'No verificado',step:'Paso',yes:'Sí',no:'No',diagram:'Diagrama del flujo',legend:'El color de un paso indica la gravedad de su fallo.',proven:'Probado',confirmed:'Confirmado',risk:'Riesgo',documented:'Documento previo',theme:'Cambiar entre modo claro y oscuro'},
+    en:{title:'Flow review',flows:'Flows',bug:'Failures',improvement:'Improvements',critical:'Critical',high:'High',medium:'Medium',low:'Low',urgent:'Critical',first:'Fix first',better:'Recommended improvements',fix:'Suggestion: ',flow:'Flow',ok:'No findings',unverified:'Not verified',step:'Step',yes:'Yes',no:'No',diagram:'Flow diagram',legend:'A colored step has a failure; the color is its severity.',proven:'Proven',confirmed:'Confirmed',risk:'Risk',documented:'Earlier document',theme:'Switch between light and dark mode'}
   }[d.lang==='es'?'es':'en'];
   const el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids);return e};
   const order=SEVERITY;
   const all=d.flows.flatMap(f=>f.findings);
   for(const f of all)if(!order.includes(f.severity)||!['bug','improvement'].includes(f.type))throw new Error('Invalid finding: '+JSON.stringify(f));
+  for(const f of all)if(f.type==='bug'&&(!['proven','confirmed','risk','documented'].includes(f.certainty)||!Array.isArray(f.where)||!f.where.length))throw new Error('Failure without certainty or where: '+JSON.stringify(f));
   for(const f of d.flows){
     if(!f.steps?.length||f.steps.some(s=>!Array.isArray(s)||s.length<2))throw new Error('Invalid steps: '+f.name);
     if(f.findings.some(x=>x.step!==undefined&&!f.steps[x.step-1]))throw new Error('Invalid finding step: '+f.name);
@@ -163,7 +165,7 @@ function render(d){
     const s=el('section','',el('h2','',flow.name),el('p','soft',flow.summary||''),diagram(flow,T,el));
     s.id='flow-'+(i+1);
     for(const [label,g] of groups)s.append(el('h3','',label),el('ul','',...g.map(f=>
-      el('li','',el('div','sev',el('span',f.type==='bug'?'chip '+f.severity:'',T[f.severity]),...(f.step?[el('small','',T.step+' '+f.step)]:[])),el('div','',el('p','what',f.what),el('p','soft',T.fix+f.fix))))));
+      el('li','',el('div','sev',el('span',f.type==='bug'?'chip '+f.severity:'',T[f.severity]),...(f.step?[el('small','',T.step+' '+f.step)]:[])),el('div','',el('p','what',f.what),el('p','soft',T.fix+f.fix),...(f.type==='bug'?[el('div','src',[T[f.certainty],f.scope].filter(Boolean).join(' · '),...f.where.map(w=>el('code','',w)))]:[]))))));
     if(!groups.length)s.append(el('h3','',T.ok));
     main.append(s);
   });

@@ -19,7 +19,7 @@ const page = (script) => {
   return dom(file).replace(/<script[\s\S]*?<\/script>/g, '')
 }
 const flow = (name, findings, steps = [['User', 'Acts'], ['App', 'Ok?', 'Stops']]) => ({ name, steps, findings })
-const bug = (severity, step) => ({ type: 'bug', severity, step, what: `what ${severity}`, fix: `fix ${severity}` })
+const bug = (severity, step) => ({ type: 'bug', severity, step, what: `what ${severity}`, fix: `fix ${severity}`, certainty: 'confirmed', where: ['src/a.js:1'] })
 const report = (flows, extra = {}) => `render(${JSON.stringify({ lang: 'en', app: 'A', date: 'D', verdict: 'V', flows, ...extra })})`
 
 const tests = {
@@ -53,6 +53,11 @@ const tests = {
     assert.match(html, /Recommended improvements<\/h2><ol[^>]*><li[^>]*>fix high/)
     assert.match(html, /<rect[^>]*class="shape critical"/)
   },
+  'a failure shows its certainty, versions and lines'() {
+    const html = page(report([flow('F', [{ ...bug('low'), certainty: 'proven', scope: 'Branch and production', where: ['src/a.js:1', 'src/b.js:2'] }])]))
+    assert.match(html, /Proven · Branch and production/)
+    assert.match(html, /<code>src\/a\.js:1<\/code>.*<code>src\/b\.js:2<\/code>/)
+  },
   'text is never treated as markup'() {
     assert.match(page(report([flow('<b>x</b>', [])])), /&lt;b&gt;x&lt;\/b&gt;/)
   },
@@ -64,6 +69,8 @@ const tests = {
 for (const [name, script] of Object.entries({
   'a syntax error': 'render({,})',
   'an unknown severity': report([flow('F', [bug('urgent')])]),
+  'a failure without lines': report([flow('F', [{ ...bug('low'), where: [] }])]),
+  'a failure without certainty': report([flow('F', [{ ...bug('low'), certainty: undefined }])]),
   'missing steps': report([{ name: 'F', findings: [] }]),
   'a step that does not exist': report([flow('F', [bug('low', 9)])]),
 })) tests[`${name} shows the error message`] = () => assert.match(page(script), /The report could not be shown/)
