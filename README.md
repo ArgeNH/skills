@@ -51,6 +51,8 @@ The skill tells the agent not to change your repository. It reviews by reading t
 
 ## Contribute
 
+See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines and [CHANGELOG.md](CHANGELOG.md) for release history.
+
 `node scripts/check.mjs` renders the `reviewing-app-flows` report in headless Chrome and checks it. `node scripts/check-workflow-skill.mjs` validates `configuring-agent-workflow` and its `stop-gate.py` hook. To run checks before every commit:
 
 ```bash

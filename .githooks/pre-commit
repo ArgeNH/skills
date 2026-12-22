@@ -1,2 +1,4 @@
 #!/bin/sh
-exec node scripts/check.mjs
+set -e
+node scripts/check.mjs
+node scripts/check-workflow-skill.mjs

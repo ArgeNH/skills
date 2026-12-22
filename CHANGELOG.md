@@ -1,0 +1,33 @@
+# Changelog
+
+All notable changes to `ArgeNH/skills` are documented in this file.
+
+## [Unreleased]
+
+### Added
+- `CONTRIBUTING.md` and `CHANGELOG.md` with contribution guidelines, AI-assisted issue rules, and release history.
+- Updated `.githooks/pre-commit` and `.github/workflows/check.yml` to run both `scripts/check.mjs` and `scripts/check-workflow-skill.mjs`.
+
+## 2026-12-21
+
+### Added
+- **`configuring-agent-workflow` skill** (`configuring-agent-workflow/SKILL.md`):
+  - 5-phase agent-agnostic workflow setup and audit (Inspect → Interview → Preview → Apply → Verify).
+  - Structured 4-block interview covering local, cloud (GitHub, Bitbucket, GitLab, Linear, Jira), and hybrid task sources, execution cadence, Git commit/push policy, and security guardrails.
+  - Progressive-disclosure references (`interview-guide.md`, `agents-md-template.md`, `adapters.md`) for universal `AGENTS.md` + `CLAUDE.md` linking and optional Claude Code / Codex adapters.
+  - Zero-dependency Python 3 `Stop` hook (`scripts/stop-gate.py`) with `stop_hook_active` loop protection and JSON config (`.claude/hooks/stop-gate.json`).
+  - Automated validation suite in `scripts/check-workflow-skill.mjs`.
+- `.gitignore` excluding local `/docs/` notes and `.DS_Store`.
+
+### Changed
+- **`reviewing-app-flows`**: cite exact source lines, certainty (`proven`, `confirmed`, `risk`, `documented`), and branch/production scope for each failure.
+
+## 2026-12-17
+
+### Added
+- **`reviewing-app-flows` skill** (`reviewing-app-flows/SKILL.md` and `report-template.html`):
+  - End-to-end user flow review with BPMN-style diagrams, heat map by severity, cross-flow checks, and recommended improvements.
+  - Refutation step for `critical` and `high` findings, misuse and error-path checks, and light/dark theme toggle.
+  - Helper script `reviewing-app-flows/logic.py` for extracting logic from React screens without markup.
+  - Automated report verification (`scripts/check.mjs`), pre-commit hook (`.githooks/pre-commit`), GitHub Actions workflow (`.github/workflows/check.yml`), and evaluation fixture (`evals/shop`).
+- Repository `README.md` and MIT `LICENSE`.
