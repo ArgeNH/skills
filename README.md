@@ -5,6 +5,7 @@ Agent skills for Claude Code, Codex and other agents that support `SKILL.md`.
 | Skill | What it does |
 |---|---|
 | [reviewing-app-flows](reviewing-app-flows/SKILL.md) | Reviews every user flow of an app and reports failures and improvements, with a diagram per flow. |
+| [configuring-agent-workflow](configuring-agent-workflow/SKILL.md) | Configures or audits a repo's agent workflow (local/cloud tasks, anti-stalling cadence, safe git commit/push, and optional Claude Code / Codex adapters). |
 
 ## Install
 
@@ -12,6 +13,7 @@ With the [skills CLI](https://github.com/vercel-labs/skills) (needs Node.js):
 
 ```bash
 npx skills add ArgeNH/skills --skill reviewing-app-flows
+npx skills add ArgeNH/skills --skill configuring-agent-workflow
 ```
 
 Add `-g` to install it for all your projects.
@@ -49,7 +51,7 @@ The skill tells the agent not to change your repository. It reviews by reading t
 
 ## Contribute
 
-`node scripts/check.mjs` renders the report in headless Chrome and checks it. To run it before every commit:
+`node scripts/check.mjs` renders the `reviewing-app-flows` report in headless Chrome and checks it. `node scripts/check-workflow-skill.mjs` validates `configuring-agent-workflow` and its `stop-gate.py` hook. To run checks before every commit:
 
 ```bash
 git config core.hooksPath .githooks
