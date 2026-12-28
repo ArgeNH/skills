@@ -5,7 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-const skill = new URL('../reviewing-app-flows/', import.meta.url).pathname
+const skill = new URL('../skills/reviewing-app-flows/', import.meta.url).pathname
 const tmp = mkdtempSync(join(tmpdir(), 'flow-check-'))
 const chrome = [process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find((p) => p && existsSync(p))
 assert(chrome, 'Chrome not found: set CHROME')

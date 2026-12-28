@@ -37,7 +37,7 @@ git config core.hooksPath .githooks
 
 When adding or editing a skill:
 
-- **Directory & frontmatter:** Place the skill in `<skill-name>/SKILL.md` using lowercase hyphenated names. Frontmatter must include `name` (matching the folder) and `description` (≤ 1024 characters, stating what the skill does and when to trigger it).
+- **Directory & frontmatter:** Place the skill in `skills/<skill-name>/SKILL.md` using lowercase hyphenated names. Frontmatter must include `name` (matching the folder) and `description` (≤ 1024 characters, stating what the skill does and when to trigger it).
 - **Progressive disclosure:** Keep `SKILL.md` concise. Move large templates, schemas, or branch-specific guidance into `references/` and executable helpers into `scripts/`.
 - **Zero-dependency scripts:** Prefer Python 3 stdlib or Node.js stdlib so skills work out of the box with no package install step.
 - **Agent-agnostic by default:** Avoid locking core instructions to a single tool; isolate tool-specific config (Claude Code, Codex, etc.) into optional adapters.
@@ -56,7 +56,7 @@ node scripts/check-launch-video.mjs
 - `scripts/check.mjs` renders the `reviewing-app-flows` report in headless Chrome and checks its output.
 - `scripts/check-workflow-skill.mjs` validates `configuring-agent-workflow` frontmatter, references, JSON snippets, and `stop-gate.py` and `clean-worktrees.py` behavior.
 - `scripts/check-launch-video.mjs` validates `making-launch-videos` frontmatter, references, scripts, and its timing, caption, and audio logic (no network, key, or ffmpeg needed).
-- If you change instructions in `reviewing-app-flows/SKILL.md`, also run the evals described in [evals/README.md](evals/README.md).
+- If you change instructions in `skills/reviewing-app-flows/SKILL.md`, also run the evals described in [evals/README.md](evals/README.md).
 - If you add a new skill with scripts or templates, add a matching check script in `scripts/` and wire it into `.githooks/pre-commit` and `.github/workflows/check.yml`.
 
 ### 4. Commits

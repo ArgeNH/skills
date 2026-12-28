@@ -4,9 +4,9 @@ Agent skills for Claude Code, Codex and other agents that support `SKILL.md`.
 
 | Skill | What it does |
 |---|---|
-| [reviewing-app-flows](reviewing-app-flows/SKILL.md) | Reviews every user flow of an app and reports failures and improvements, with a diagram per flow. |
-| [configuring-agent-workflow](configuring-agent-workflow/SKILL.md) | Configures or audits a repo's agent workflow (local/cloud tasks, anti-stalling cadence, safe git commit/push, one worktree per task with cleanup after merge, and optional Claude Code / Codex adapters). |
-| [making-launch-videos](making-launch-videos/SKILL.md) | Makes a narrated launch video of an app from its real screens, vertical and 4:5, with voice, captions and music. |
+| [reviewing-app-flows](skills/reviewing-app-flows/SKILL.md) | Reviews every user flow of an app and reports failures and improvements, with a diagram per flow. |
+| [configuring-agent-workflow](skills/configuring-agent-workflow/SKILL.md) | Configures or audits a repo's agent workflow (local/cloud tasks, anti-stalling cadence, safe git commit/push, one worktree per task with cleanup after merge, and optional Claude Code / Codex adapters). |
+| [making-launch-videos](skills/making-launch-videos/SKILL.md) | Makes a narrated launch video of an app from its real screens, vertical and 4:5, with voice, captions and music. |
 
 ## Install
 
@@ -25,7 +25,7 @@ Or by hand, with Git:
 ```bash
 git clone https://github.com/ArgeNH/skills.git argenh-skills
 mkdir -p ~/.claude/skills
-cp -R argenh-skills/reviewing-app-flows ~/.claude/skills/
+cp -R argenh-skills/skills/reviewing-app-flows ~/.claude/skills/
 ```
 
 That is the Claude Code folder. For Codex and other agents that read it, use `~/.agents/skills` instead.

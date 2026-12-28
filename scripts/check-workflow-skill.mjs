@@ -9,7 +9,7 @@ import { join } from 'node:path'
 for (const key of Object.keys(process.env)) if (key.startsWith('GIT_')) delete process.env[key]
 
 const repoRoot = new URL('../', import.meta.url).pathname
-const skillDir = join(repoRoot, 'configuring-agent-workflow')
+const skillDir = join(repoRoot, 'skills', 'configuring-agent-workflow')
 const stopGateScript = join(skillDir, 'scripts', 'stop-gate.py')
 const cleanScript = join(skillDir, 'scripts', 'clean-worktrees.py')
 const tmp = mkdtempSync(join(tmpdir(), 'workflow-skill-check-'))

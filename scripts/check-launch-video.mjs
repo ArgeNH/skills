@@ -4,10 +4,10 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { audioArgs, html, moment, phrases, srt, timeline } from '../making-launch-videos/scripts/compose.mjs'
-import { pitch } from '../making-launch-videos/scripts/voice.mjs'
+import { audioArgs, html, moment, phrases, srt, timeline } from '../skills/making-launch-videos/scripts/compose.mjs'
+import { pitch } from '../skills/making-launch-videos/scripts/voice.mjs'
 
-const dir = fileURLToPath(new URL('../making-launch-videos/', import.meta.url))
+const dir = fileURLToPath(new URL('../skills/making-launch-videos/', import.meta.url))
 const near = (a, b) => assert(Math.abs(a - b) < 0.001, `${a} != ${b}`)
 const video = {
   brand: { address: 'example.com' },

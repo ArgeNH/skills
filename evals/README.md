@@ -2,7 +2,7 @@
 
 `shop/` is a small app with planted failures and decoys. Nothing inside it says so; keep it that way.
 
-1. Copy `shop/` and `../reviewing-app-flows/` to a temp folder, so the agent cannot see this file.
+1. Copy `shop/` and `../skills/reviewing-app-flows/` to a temp folder, so the agent cannot see this file.
 2. Start a fresh agent there: "Follow reviewing-app-flows/SKILL.md to review all the flows of the app in shop/. Do not publish; give me the HTML path."
 3. Compare its report with the tables below. Do a run without the skill as a control.
 
