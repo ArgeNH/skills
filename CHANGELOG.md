@@ -5,6 +5,7 @@ All notable changes to `ArgeNH/skills` are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **`making-launch-videos` skill** (`making-launch-videos/SKILL.md`): script, frame-by-frame capture of the running app, Gemini narration, HyperFrames edit and measured 9:16 and 4:5 exports, with `scripts/check-launch-video.mjs`.
 - `CONTRIBUTING.md` and `CHANGELOG.md` with contribution guidelines, AI-assisted issue rules, and release history.
 - Updated `.githooks/pre-commit` and `.github/workflows/check.yml` to run both `scripts/check.mjs` and `scripts/check-workflow-skill.mjs`.
 
