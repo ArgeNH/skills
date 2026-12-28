@@ -20,6 +20,9 @@ Run these before marking any task done or committing:
 ## Task Workflow
 <!-- Insert ONE of: Local, Cloud, or Hybrid block below -->
 
+## Worktrees
+<!-- Insert the Worktree block below only if 5A was chosen; otherwise drop this section -->
+
 ## Turn-Closing Cadence
 <!-- Insert ONE of: Continuous, Guided, or Conservative block below -->
 
@@ -35,7 +38,7 @@ Run these before marking any task done or committing:
 ```markdown
 - Source of truth: `<TASKS.md>` using `[ ]` todo, `[~]` in progress, `[x]` done, `[!]` blocked.
 - Start each session by reading `<TASKS.md>` and `git status` + `git log -n 5 --oneline`.
-- Keep at most one task marked `[~]` at a time. Mark `[x]` only after verification commands pass.
+- Keep at most one task marked `[~]` at a time <with worktrees: per worktree>. Mark `[x]` only after verification commands pass.
 - If blocked, mark `[!]` with the exact blocker and what decision is needed.
 ```
 
@@ -56,12 +59,28 @@ Run these before marking any task done or committing:
 
 ---
 
+## Worktree Block (only if 5A was chosen)
+
+Drop the install, `.worktreeinclude`, `TASKS.md`, or Claude Code parts that do not apply. Without a remote, use `<target>` instead of `origin/<target>` and drop the fetch.
+
+```markdown
+- **One worktree per task:** never change files in the main checkout. Any task that changes files, whatever its size, gets its own worktree and branch, named after the task ID or slug. Reuse the worktree if the task already has one. Reading or answering questions needs none.
+- **Create:** from the main checkout, run `git fetch origin <target>` and `git worktree add .worktrees/<task> -b <type>/<task> origin/<target>`. Claude Code uses `.claude/worktrees/<task>` instead, then enters that path.
+- **Prepare:** copy the files listed by `git ls-files --others --ignored --exclude-from=.worktreeinclude` in the main checkout to the same paths in the worktree, then run `<install command>`. Never commit them.
+- **Work in progress:** run `git worktree list` before picking a task, and skip any task that already has a worktree or branch even if it still shows `[ ]`. Update `<TASKS.md>` inside the task's worktree, as part of its commits.
+- **Dependent tasks:** a task that needs another unmerged task is blocked. Take an independent one, or stop and say so. Do not stack branches unless asked.
+- **Merging:** the user merges. Merge only when explicitly asked.
+- **Clean up:** run `python3 scripts/clean-worktrees.py --target <target>` from the main checkout at session start, before creating a worktree, and after a merge you made. Report what it kept and why. Never delete a kept worktree by hand or with `--force`.
+```
+
+---
+
 ## Cadence Blocks (pick one)
 
 ### Continuous (Autopilot)
 ```markdown
 - Complete the current task, run all verification commands, update task state, and apply the Git policy below.
-- Immediately start the next unblocked task without asking for confirmation.
+- Immediately start the next unblocked task without asking for confirmation <with worktrees: in its own new worktree>.
 - Stop only when: (1) all tasks in scope are done, (2) a product/architecture decision is genuinely ambiguous, or (3) verification fails and cannot be resolved cleanly. When stopping, state the exact blocker and next option in 3 lines.
 ```
 

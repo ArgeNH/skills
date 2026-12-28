@@ -1,13 +1,17 @@
-// Checks configuring-agent-workflow skill structure, references, and stop-gate.py behavior.
+// Checks configuring-agent-workflow skill structure, references, and stop-gate.py and clean-worktrees.py behavior.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+
+// Git hooks export GIT_INDEX_FILE and similar, which would point the test repos at this one.
+for (const key of Object.keys(process.env)) if (key.startsWith('GIT_')) delete process.env[key]
 
 const repoRoot = new URL('../', import.meta.url).pathname
 const skillDir = join(repoRoot, 'configuring-agent-workflow')
 const stopGateScript = join(skillDir, 'scripts', 'stop-gate.py')
+const cleanScript = join(skillDir, 'scripts', 'clean-worktrees.py')
 const tmp = mkdtempSync(join(tmpdir(), 'workflow-skill-check-'))
 
 function makeRepo(name, { git = true, config = null, files = {} } = {}) {
@@ -48,7 +52,153 @@ function runStopGate(cwd, stdinPayload) {
   })
 }
 
+const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: 'pipe' }).trim()
+
+// A clone with a bare origin. Stub gh and glab come first on PATH so the real ones never run.
+function makeClone(name) {
+  const base = join(tmp, name)
+  const dir = join(base, 'repo')
+  const bin = join(base, 'bin')
+  mkdirSync(bin, { recursive: true })
+  for (const cli of ['gh', 'glab']) {
+    writeFileSync(join(bin, cli), `#!/bin/sh\ncat "${base}/${cli}.json" 2>/dev/null || echo '[]'\n`)
+    chmodSync(join(bin, cli), 0o755)
+  }
+  git(base, 'init', '-q', '--bare', '-b', 'main', 'origin.git')
+  git(base, 'clone', '-q', 'origin.git', 'repo')
+  git(dir, 'config', 'user.email', 'test@example.com')
+  git(dir, 'config', 'user.name', 'Test')
+  git(dir, 'checkout', '-q', '-B', 'main')
+  writeFileSync(join(dir, '.gitignore'), '.env\n.worktrees/\n.claude/worktrees/\n')
+  writeFileSync(join(dir, '.worktreeinclude'), '.env\n')
+  writeFileSync(join(dir, '.env'), 'KEY=1\n')
+  git(dir, 'add', '.')
+  git(dir, 'commit', '-q', '-m', 'init')
+  git(dir, 'push', '-q', '-u', 'origin', 'main')
+  return {
+    dir,
+    add(task, { commit = true, folder = '.worktrees' } = {}) {
+      const path = join(dir, folder, task)
+      git(dir, 'worktree', 'add', '-q', path, '-b', task, 'origin/main')
+      if (commit) {
+        writeFileSync(join(path, `${task}.txt`), task)
+        git(path, 'add', '.')
+        git(path, 'commit', '-q', '-m', task)
+      }
+      return path
+    },
+    merge(task, ...flags) {
+      git(dir, 'merge', '-q', ...flags, task)
+      if (flags.includes('--squash')) git(dir, 'commit', '-q', '-m', `squash ${task}`)
+      git(dir, 'push', '-q', 'origin', 'main')
+    },
+    prs(cli, list) {
+      writeFileSync(join(base, `${cli}.json`), JSON.stringify(list))
+    },
+    clean(cwd = dir, ...flags) {
+      return spawnSync('python3', [cleanScript, '--target', 'main', ...flags], {
+        cwd, encoding: 'utf8', timeout: 30000, env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+      })
+    },
+    hasBranch: (task) => git(dir, 'branch', '--list', task) !== '',
+  }
+}
+
+function assertKept(repo, path, task, res, why) {
+  assert(existsSync(path), `${task} worktree was deleted`)
+  assert(repo.hasBranch(task), `${task} branch was deleted`)
+  assert.match(res.stdout, why)
+}
+
+function assertRemoved(repo, path, task, res) {
+  assert.equal(res.status, 0, res.stdout + res.stderr)
+  assert(!existsSync(path), `${task} worktree still exists: ${res.stdout}`)
+  assert(!repo.hasBranch(task), `${task} branch still exists`)
+}
+
 const tests = {
+  'clean-worktrees removes fast-forward and merge-commit tasks, even with a stale local main'() {
+    const repo = makeClone('merged')
+    const ff = repo.add('ff')
+    repo.merge('ff', '--ff-only')
+    const mc = repo.add('mc', { folder: '.claude/worktrees' })
+    git(mc, 'push', '-q', '-u', 'origin', 'mc')
+    writeFileSync(join(mc, '.env'), 'KEY=1\n')
+    repo.merge('mc', '--no-ff')
+    git(repo.dir, 'reset', '-q', '--hard', 'HEAD~2')
+
+    const dry = repo.clean(repo.dir, '--dry-run')
+    assert.match(dry.stdout, /would remove/)
+    assert(existsSync(ff) && existsSync(mc), 'dry run deleted a worktree')
+
+    const res = repo.clean()
+    assertRemoved(repo, ff, 'ff', res)
+    assertRemoved(repo, mc, 'mc', res)
+    assert.match(res.stdout, /ignored files.*\.env/)
+    assert.match(git(repo.dir, 'ls-remote', 'origin', 'mc'), /refs\/heads\/mc/)
+  },
+
+  'clean-worktrees needs a PR with the same tip and target to remove a squashed task'() {
+    const repo = makeClone('squash')
+    const path = repo.add('sq')
+    repo.merge('sq', '--squash')
+    const tip = git(path, 'rev-parse', 'HEAD')
+    assertKept(repo, path, 'sq', repo.clean(), /not confirmed/)
+    repo.prs('gh', [{ headRefOid: 'other', baseRefName: 'main' }, { headRefOid: tip, baseRefName: 'develop' }])
+    assertKept(repo, path, 'sq', repo.clean(), /not confirmed/)
+    repo.prs('gh', [{ headRefOid: tip, baseRefName: 'main' }])
+    assertRemoved(repo, path, 'sq', repo.clean())
+
+    const mr = repo.add('mr')
+    repo.prs('glab', [{ sha: git(mr, 'rev-parse', 'HEAD'), target_branch: 'main' }])
+    assertRemoved(repo, mr, 'mr', repo.clean())
+  },
+
+  'clean-worktrees keeps fresh and pushed-but-unmerged tasks'() {
+    const repo = makeClone('unmerged')
+    const fresh = repo.add('fresh', { commit: false })
+    const pushed = repo.add('pushed')
+    git(pushed, 'push', '-q', '-u', 'origin', 'pushed')
+    const res = repo.clean()
+    assertKept(repo, fresh, 'fresh', res, /\(fresh\) kept: not confirmed/)
+    assertKept(repo, pushed, 'pushed', res, /\(pushed\) kept: not confirmed/)
+  },
+
+  'clean-worktrees keeps merged worktrees that hold unsaved work, are locked, in use or elsewhere'() {
+    const repo = makeClone('unsafe')
+    const paths = {}
+    for (const task of ['untracked', 'env', 'locked', 'current']) {
+      paths[task] = repo.add(task)
+      repo.merge(task, '--no-ff')
+    }
+    const outside = repo.add('outside', { folder: '../elsewhere' })
+    repo.merge('outside', '--no-ff')
+    writeFileSync(join(paths.untracked, 'new.txt'), 'x')
+    writeFileSync(join(paths.env, '.env'), 'KEY=2\n')
+    git(repo.dir, 'worktree', 'lock', paths.locked)
+
+    const res = repo.clean(paths.current)
+    assertKept(repo, paths.untracked, 'untracked', res, /uncommitted changes/)
+    assertKept(repo, paths.env, 'env', res, /local file \.env differs/)
+    assertKept(repo, paths.locked, 'locked', res, /kept: locked/)
+    assertKept(repo, paths.current, 'current', res, /current directory/)
+    assert(existsSync(outside), 'deleted a worktree outside the managed folders')
+    assert.doesNotMatch(res.stdout, /outside/)
+  },
+
+  'clean-worktrees deletes nothing when the fetch fails, and works without a remote'() {
+    const repo = makeClone('remote')
+    const path = repo.add('task')
+    repo.merge('task', '--no-ff')
+    git(repo.dir, 'remote', 'set-url', 'origin', join(tmp, 'missing.git'))
+    const res = repo.clean()
+    assert.equal(res.status, 1)
+    assert.match(res.stderr, /Nothing deleted/)
+    assert(existsSync(path))
+    git(repo.dir, 'remote', 'remove', 'origin')
+    assertRemoved(repo, path, 'task', repo.clean())
+  },
+
   'stop-gate.py exists'() {
     assert(existsSync(stopGateScript), `Missing ${stopGateScript}`)
   },
@@ -183,6 +333,8 @@ const tests = {
     assert.match(content, /Continuous|Autopilot/i)
     assert.match(content, /Guided/i)
     assert.match(content, /Conservative/i)
+    assert.match(content, /git worktree add/)
+    assert.match(content, /clean-worktrees\.py --target/)
   },
 
   'SKILL.md frontmatter, length, and relative pointers are valid'() {
@@ -201,6 +353,7 @@ const tests = {
       'references/agents-md-template.md',
       'references/adapters.md',
       'scripts/stop-gate.py',
+      'scripts/clean-worktrees.py',
     ]) {
       assert(content.includes(rel), `SKILL.md missing pointer to ${rel}`)
       assert(existsSync(join(skillDir, rel)), `Referenced path missing on disk: ${rel}`)

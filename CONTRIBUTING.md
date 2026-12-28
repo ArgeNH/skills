@@ -54,7 +54,7 @@ node scripts/check-launch-video.mjs
 ```
 
 - `scripts/check.mjs` renders the `reviewing-app-flows` report in headless Chrome and checks its output.
-- `scripts/check-workflow-skill.mjs` validates `configuring-agent-workflow` frontmatter, references, JSON snippets, and `stop-gate.py` behavior.
+- `scripts/check-workflow-skill.mjs` validates `configuring-agent-workflow` frontmatter, references, JSON snippets, and `stop-gate.py` and `clean-worktrees.py` behavior.
 - `scripts/check-launch-video.mjs` validates `making-launch-videos` frontmatter, references, scripts, and its timing, caption, and audio logic (no network, key, or ffmpeg needed).
 - If you change instructions in `reviewing-app-flows/SKILL.md`, also run the evals described in [evals/README.md](evals/README.md).
 - If you add a new skill with scripts or templates, add a matching check script in `scripts/` and wire it into `.githooks/pre-commit` and `.github/workflows/check.yml`.

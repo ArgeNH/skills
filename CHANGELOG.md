@@ -5,9 +5,15 @@ All notable changes to `ArgeNH/skills` are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **`configuring-agent-workflow`**: optional one-worktree-per-task policy, with `scripts/clean-worktrees.py` to delete the worktree and local branch of tasks confirmed as merged into the target branch.
+- `GLOSSARY.md` with the terms *task*, *task worktree*, *target branch* and *merged task*.
 - **`making-launch-videos` skill** (`making-launch-videos/SKILL.md`): script, frame-by-frame capture of the running app, Gemini narration, HyperFrames edit and measured 9:16 and 4:5 exports, with `scripts/check-launch-video.mjs`.
 - `CONTRIBUTING.md` and `CHANGELOG.md` with contribution guidelines, AI-assisted issue rules, and release history.
 - Updated `.githooks/pre-commit` and `.github/workflows/check.yml` to run both `scripts/check.mjs` and `scripts/check-workflow-skill.mjs`.
+
+### Fixed
+- **`configuring-agent-workflow`**: recommend Codex `approval_policy = "on-request"` when the agent commits, because `.git` is read-only under `workspace-write`.
+- **`configuring-agent-workflow`**: the force-push deny rule no longer blocks pushing branches whose name contains `-f`, such as `worktree-fix-login`.
 
 ## 2026-12-21
 

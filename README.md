@@ -5,7 +5,7 @@ Agent skills for Claude Code, Codex and other agents that support `SKILL.md`.
 | Skill | What it does |
 |---|---|
 | [reviewing-app-flows](reviewing-app-flows/SKILL.md) | Reviews every user flow of an app and reports failures and improvements, with a diagram per flow. |
-| [configuring-agent-workflow](configuring-agent-workflow/SKILL.md) | Configures or audits a repo's agent workflow (local/cloud tasks, anti-stalling cadence, safe git commit/push, and optional Claude Code / Codex adapters). |
+| [configuring-agent-workflow](configuring-agent-workflow/SKILL.md) | Configures or audits a repo's agent workflow (local/cloud tasks, anti-stalling cadence, safe git commit/push, one worktree per task with cleanup after merge, and optional Claude Code / Codex adapters). |
 | [making-launch-videos](making-launch-videos/SKILL.md) | Makes a narrated launch video of an app from its real screens, vertical and 4:5, with voice, captions and music. |
 
 ## Install
@@ -55,7 +55,7 @@ The skill tells the agent not to change your repository. It reviews by reading t
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines and [CHANGELOG.md](CHANGELOG.md) for release history.
 
-`node scripts/check.mjs` renders the `reviewing-app-flows` report in headless Chrome and checks it. `node scripts/check-workflow-skill.mjs` validates `configuring-agent-workflow` and its `stop-gate.py` hook. `node scripts/check-launch-video.mjs` checks the timing, captions and audio logic of `making-launch-videos`. To run checks before every commit:
+`node scripts/check.mjs` renders the `reviewing-app-flows` report in headless Chrome and checks it. `node scripts/check-workflow-skill.mjs` validates `configuring-agent-workflow` and its `stop-gate.py` and `clean-worktrees.py` scripts. `node scripts/check-launch-video.mjs` checks the timing, captions and audio logic of `making-launch-videos`. To run checks before every commit:
 
 ```bash
 git config core.hooksPath .githooks

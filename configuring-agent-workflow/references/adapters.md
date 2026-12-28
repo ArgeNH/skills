@@ -1,6 +1,6 @@
 # Agent Adapters Reference
 
-Load this file during **Phase 4 (Apply)** only when the user selected the Claude Code or Codex adapter, or when setting up `CLAUDE.md` / `.gitignore`.
+Load this file during **Phase 4 (Apply)** only when the user selected the Claude Code or Codex adapter, or when setting up `CLAUDE.md`, `.gitignore`, or worktrees.
 
 ---
 
@@ -16,6 +16,14 @@ Load this file during **Phase 4 (Apply)** only when the user selected the Claude
   .claude/settings.local.json
   CLAUDE.local.md
   ```
+- **Worktrees (when 5A is selected, for any agent):**
+  1. Copy `<this-skill>/scripts/clean-worktrees.py` to `scripts/clean-worktrees.py` and commit it with the rest of the setup, so every worktree has it.
+  2. Append only missing lines to `.gitignore`. Without them, the main checkout always looks dirty and the `Stop` hook blocks every turn:
+     ```gitignore
+     .worktrees/
+     .claude/worktrees/
+     ```
+  3. Write the confirmed local files to `.worktreeinclude` (`.gitignore` syntax, committed). With Personal scope, add `.claude/settings.local.json` and `CLAUDE.local.md`, or new worktrees lose those permissions and hooks. Claude Code reads this file for worktrees it creates itself; the `AGENTS.md` rule covers the rest.
 
 ---
 
@@ -39,7 +47,9 @@ Load this file during **Phase 4 (Apply)** only when the user selected the Claude
     ],
     "deny": [
       "Bash(git push --force*)",
-      "Bash(git push *-f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f*)",
       "Bash(git push origin main*)",
       "Bash(git push origin master*)",
       "Bash(git reset --hard*)"
@@ -65,12 +75,36 @@ Load this file during **Phase 4 (Apply)** only when the user selected the Claude
     ],
     "deny": [
       "Bash(git push --force*)",
-      "Bash(git push *-f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * -f*)",
       "Bash(git reset --hard*)"
     ]
   }
 }
 ```
+
+### Worktree Permissions (5A)
+
+Merge these on top of the Git policy above. The script checks the merge itself, so do not allow `git branch -D` or `git worktree remove`:
+```json
+{
+  "permissions": {
+    "allow": [
+      "Bash(git fetch *)",
+      "Bash(git worktree list*)",
+      "Bash(git worktree add *)",
+      "Bash(python3 scripts/clean-worktrees.py *)"
+    ],
+    "deny": [
+      "Bash(git worktree remove *--force*)",
+      "Bash(git worktree remove * -f*)",
+      "Bash(git worktree remove -f*)"
+    ]
+  }
+}
+```
+Worktrees go in `.claude/worktrees/` because Claude Code asks for approval before entering one anywhere else.
 
 ### `Stop` Hook (Anti-Stalling Gate)
 
@@ -136,16 +170,18 @@ Add under `hooks.Notification` only if the user opted in:
 
 **Important:** Use only `"on-request"` or `"never"` for `approval_policy` (legacy/retired policy values cause Codex startup errors).
 
-- **Guided / Conservative (2B, 2C) or Manual Push (3B, 3C):**
+- **Any auto-commit policy (3A, 3B), worktrees (5A), or Guided / Conservative (2B, 2C):**
 ```toml
 sandbox_mode = "workspace-write"
 approval_policy = "on-request"
 ```
 
-- **Continuous / Silent inside workspace (2A + 3A/3B):**
+- **Continuous with manual Git and no worktrees (2A + 3C + 5B):**
 ```toml
 sandbox_mode = "workspace-write"
 approval_policy = "never"
 ```
+
+**Why auto-commit and worktrees need `"on-request"`:** Codex documents `.git` as read-only under `workspace-write`, including the Git directory a worktree points to. `git commit` and `git worktree add` write there, so with `"never"` they are expected to fail instead of prompting. Tell the user that this means approval prompts in Codex.
 
 **Sandbox note to share with the user:** Under `sandbox_mode = "workspace-write"`, network access (including `git push`) may be restricted by the sandbox; with `approval_policy = "never"`, blocked network commands fail instead of prompting. Tell the user clearly if they need to enable network access or use `"on-request"` for `git push` in Codex.

@@ -4,8 +4,8 @@ Use this guide during **Phase 2 (Interview)**. Ask in the user's language (Engli
 
 **Rules for a sharp interview:**
 - Pre-fill everything already detected in Phase 1 (stack, verification commands, remote host, default branch, existing files) so the user only confirms or overrides it.
-- If the agent environment supports structured multi-choice prompts, present these 4 blocks in one structured prompt. Otherwise, present all 4 blocks concisely in a single message with clear lettered options so the user can answer in one reply (e.g. `1A, 2A, 3A, 4: defaults`).
-- Never enable autonomous push, continuous execution, or hook gates without explicit user selection.
+- If the agent environment supports structured multi-choice prompts, present these 5 blocks with it, split over as many prompts as its question limit needs. Otherwise, present all 5 blocks concisely in a single message with clear lettered options so the user can answer in one reply (e.g. `1A, 2A, 3A, 4: defaults, 5A`).
+- Never enable autonomous push, continuous execution, hook gates, or worktree cleanup without explicit user selection.
 
 ---
 
@@ -35,7 +35,7 @@ Ask what the agent is allowed to do after verification passes:
 
 Also confirm two quick details (only if 3A or 3B is selected):
 - **Commit format:** Conventional Commits (`feat:`, `fix:`, `chore:`) *(default)* or free-form matching recent `git log`.
-- **Branch rule:** Feature/working branches only *(recommended default)* or allow commits on the current branch even if it is the default branch.
+- **Branch rule:** Feature/working branches only *(recommended default)* or allow commits on the current branch even if it is the default branch. Skip this question if 5A is selected: each task then has its own branch.
 
 ## Block 4 — Security Parameters, Scope & Agent Adapters
 
@@ -51,3 +51,17 @@ Present the detected defaults and ask the user to confirm or adjust:
    - **Universal core (always):** `AGENTS.md` + `CLAUDE.md` symlink (or `@AGENTS.md` fallback).
    - **Claude Code adapter (optional):** Permissions (`allow`/`deny`) in `.claude/settings[.local].json`, optional `Stop` hook (`stop-gate.py`) to prevent stalling/uncommitted stops, optional `Notification` hook (macOS/Linux alert when human input is needed).
    - **Codex CLI adapter (optional):** `.codex/config.toml` (`sandbox_mode = "workspace-write"` + `approval_policy`).
+
+## Block 5 — Task Isolation (Worktrees)
+
+Ask where the agent should work on each task:
+
+- **5A. One worktree per task** *(recommended)*: every task that changes files gets its own worktree and branch, whatever its size. Once the task is merged into the target branch, its worktree and local branch are deleted without asking. The remote branch is never touched.
+- **5B. Current checkout:** no worktrees.
+
+If 5A is selected, confirm what Phase 1 detected:
+- **Target branch:** the branch tasks are merged into (e.g. `main`, `develop`).
+- **Install command:** what a fresh checkout needs before it works (e.g. `npm ci`), or none.
+- **Local files to copy:** gitignored files a task needs (e.g. `.env`). They are listed in `.worktreeinclude` and never committed.
+
+Tell the user that they do the merging: the agent merges only when explicitly asked. With 3C, they also commit inside the task's worktree.
