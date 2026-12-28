@@ -13,6 +13,7 @@ All notable changes to `ArgeNH/skills` are documented in this file.
 
 ### Changed
 - Moved every skill into `skills/`. Update links or copies that point to the old folders at the repo root.
+- **`reviewing-app-flows`**: the closing chat message is no longer limited to two lines.
 
 ### Fixed
 - **`configuring-agent-workflow`**: recommend Codex `approval_policy = "on-request"` when the agent commits, because `.git` is read-only under `workspace-write`.

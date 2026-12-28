@@ -121,4 +121,4 @@ DATA
 `severity`: `critical` (money, access or data lost or exposed, for users or the business), `high` (the flow's goal is blocked or ends wrong), `medium` (there is a workaround), `low` (annoyance). For an improvement, it is how much users gain. The template builds the heat map and the "Fix first" and "Recommended improvements" lists from it. Inside texts, write `<` as `\u003c`. The template rejects a failure without `certainty` or `where`.
 
 **Delivery:** a report that exposes unfixed security holes stays private; say so if the user is going to share it. If you have a tool that publishes artifacts, publish that file and give the link. Otherwise, give the full path of the HTML.
-In the chat: link or path, total failures and improvements, and the most severe one. Two lines at most.
+In the chat: link or path, total failures and improvements, and the most severe one.
