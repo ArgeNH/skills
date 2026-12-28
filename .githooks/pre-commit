@@ -2,3 +2,4 @@
 set -e
 node scripts/check.mjs
 node scripts/check-workflow-skill.mjs
+node scripts/check-launch-video.mjs
