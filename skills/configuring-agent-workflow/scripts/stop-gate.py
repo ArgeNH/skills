@@ -113,6 +113,10 @@ def main() -> None:
         sys.exit(0)
 
     cwd = Path(payload.get("cwd") or os.getcwd())
+    # The session may sit in a subfolder; the config and the status belong to the worktree root.
+    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True, text=True)
+    if top.returncode == 0:
+        cwd = Path(top.stdout.strip())
     config = load_config(cwd)
     if config is None:
         sys.exit(0)

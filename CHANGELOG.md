@@ -12,10 +12,13 @@ All notable changes to `ArgeNH/skills` are documented in this file.
 - Updated `.githooks/pre-commit` and `.github/workflows/check.yml` to run both `scripts/check.mjs` and `scripts/check-workflow-skill.mjs`.
 
 ### Changed
+- **`configuring-agent-workflow`**: recommend one branch per task in the current checkout. Worktrees are now opt-in, and the interview says that each one is another copy of the project's files.
 - Moved every skill into `skills/`. Update links or copies that point to the old folders at the repo root.
 - **`reviewing-app-flows`**: the closing chat message is no longer limited to two lines.
 
 ### Fixed
+- **`configuring-agent-workflow`**: the `Stop` hook now works when the session is in a subfolder.
+- **`configuring-agent-workflow`**: new task branches no longer track the target branch.
 - **`configuring-agent-workflow`**: recommend Codex `approval_policy = "on-request"` when the agent commits, because `.git` is read-only under `workspace-write`.
 - **`configuring-agent-workflow`**: the force-push deny rule no longer blocks pushing branches whose name contains `-f`, such as `worktree-fix-login`.
 

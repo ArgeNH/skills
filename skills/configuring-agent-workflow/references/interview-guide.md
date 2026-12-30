@@ -35,7 +35,7 @@ Ask what the agent is allowed to do after verification passes:
 
 Also confirm two quick details (only if 3A or 3B is selected):
 - **Commit format:** Conventional Commits (`feat:`, `fix:`, `chore:`) *(default)* or free-form matching recent `git log`.
-- **Branch rule:** Feature/working branches only *(recommended default)* or allow commits on the current branch even if it is the default branch. Skip this question if 5A is selected: each task then has its own branch.
+- **Branch rule:** Feature/working branches only *(recommended default)* or allow commits on the current branch even if it is the default branch. Skip this question if 5A or 5B is selected: each task then has its own branch.
 
 ## Block 4 — Security Parameters, Scope & Agent Adapters
 
@@ -52,14 +52,15 @@ Present the detected defaults and ask the user to confirm or adjust:
    - **Claude Code adapter (optional):** Permissions (`allow`/`deny`) in `.claude/settings[.local].json`, optional `Stop` hook (`stop-gate.py`) to prevent stalling/uncommitted stops, optional `Notification` hook (macOS/Linux alert when human input is needed).
    - **Codex CLI adapter (optional):** `.codex/config.toml` (`sandbox_mode = "workspace-write"` + `approval_policy`).
 
-## Block 5 — Task Isolation (Worktrees)
+## Block 5 — Task Isolation
 
 Ask where the agent should work on each task:
 
-- **5A. One worktree per task** *(recommended)*: every task that changes files gets its own worktree and branch, whatever its size. Once the task is merged into the target branch, its worktree and local branch are deleted without asking. The remote branch is never touched.
-- **5B. Current checkout:** no worktrees.
+- **5A. One branch per task, same folder** *(recommended)*: the agent switches branches in the current checkout. One task at a time, and nothing is duplicated on disk.
+- **5B. One worktree per task:** every task that changes files gets its own worktree and branch, whatever its size. Say plainly that each worktree is **another folder with a copy of the project's files**, plus its own dependencies and build output. Worth it only to run several tasks or agents at the same time. Once the task is merged into the target branch, its worktree and local branch are deleted without asking. The remote branch is never touched.
+- **5C. Current branch:** no worktrees and no task branches. Not compatible with a protected branch that is checked out.
 
-If 5A is selected, confirm what Phase 1 detected:
+If 5B is selected, confirm what Phase 1 detected:
 - **Target branch:** the branch tasks are merged into (e.g. `main`, `develop`).
 - **Install command:** what a fresh checkout needs before it works (e.g. `npm ci`), or none.
 - **Local files to copy:** gitignored files a task needs (e.g. `.env`). They are listed in `.worktreeinclude` and never committed.

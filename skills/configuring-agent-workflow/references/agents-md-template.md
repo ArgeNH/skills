@@ -20,8 +20,8 @@ Run these before marking any task done or committing:
 ## Task Workflow
 <!-- Insert ONE of: Local, Cloud, or Hybrid block below -->
 
-## Worktrees
-<!-- Insert the Worktree block below only if 5A was chosen; otherwise drop this section -->
+## Branches
+<!-- Insert ONE of: Branch block (5A) or Worktree block (5B, titled "Worktrees"); drop this section for 5C -->
 
 ## Turn-Closing Cadence
 <!-- Insert ONE of: Continuous, Guided, or Conservative block below -->
@@ -59,13 +59,27 @@ Run these before marking any task done or committing:
 
 ---
 
-## Worktree Block (only if 5A was chosen)
+## Branch Block (only if 5A was chosen)
+
+Without a remote, use `<target>` instead of `origin/<target>` and drop the fetch. With 3C, the user commits before the next branch is created.
+
+```markdown
+- **One branch per task**, in this checkout. Don't create worktrees unless asked. Never commit on `<target>`. Reuse the task's branch if it exists.
+- **Create:** with a clean working tree, run `git fetch origin <target>` and `git switch --no-track -c <type>/<task> origin/<target>`. If there are uncommitted changes you didn't make, stop and ask.
+- **Dependent tasks:** a task that needs another unmerged task is blocked. Take an independent one, or stop and say so. Do not stack branches unless asked.
+- **Merging:** the user merges. Merge only when explicitly asked.
+- **Clean up:** at session start, delete each local task branch confirmed as merged into `<target>` (e.g. `gh pr view <branch> --json state`) with `git branch -d`. If Git refuses, keep it and say so. Never use `-D`, and never delete remote branches.
+```
+
+---
+
+## Worktree Block (only if 5B was chosen)
 
 Drop the install, `.worktreeinclude`, `TASKS.md`, or Claude Code parts that do not apply. Without a remote, use `<target>` instead of `origin/<target>` and drop the fetch.
 
 ```markdown
 - **One worktree per task:** never change files in the main checkout. Any task that changes files, whatever its size, gets its own worktree and branch, named after the task ID or slug. Reuse the worktree if the task already has one. Reading or answering questions needs none.
-- **Create:** from the main checkout, run `git fetch origin <target>` and `git worktree add .worktrees/<task> -b <type>/<task> origin/<target>`. Claude Code uses `.claude/worktrees/<task>` instead, then enters that path.
+- **Create:** from the main checkout, run `git fetch origin <target>` and `git worktree add --no-track .worktrees/<task> -b <type>/<task> origin/<target>`. Claude Code uses `.claude/worktrees/<task>` instead, then enters that path.
 - **Prepare:** copy the files listed by `git ls-files --others --ignored --exclude-from=.worktreeinclude` in the main checkout to the same paths in the worktree, then run `<install command>`. Never commit them.
 - **Work in progress:** run `git worktree list` before picking a task, and skip any task that already has a worktree or branch even if it still shows `[ ]`. Update `<TASKS.md>` inside the task's worktree, as part of its commits.
 - **Dependent tasks:** a task that needs another unmerged task is blocked. Take an independent one, or stop and say so. Do not stack branches unless asked.
@@ -80,7 +94,7 @@ Drop the install, `.worktreeinclude`, `TASKS.md`, or Claude Code parts that do n
 ### Continuous (Autopilot)
 ```markdown
 - Complete the current task, run all verification commands, update task state, and apply the Git policy below.
-- Immediately start the next unblocked task without asking for confirmation <with worktrees: in its own new worktree>.
+- Immediately start the next unblocked task without asking for confirmation <with 5A: on its own new branch; with 5B: in its own new worktree>.
 - Stop only when: (1) all tasks in scope are done, (2) a product/architecture decision is genuinely ambiguous, or (3) verification fails and cannot be resolved cleanly. When stopping, state the exact blocker and next option in 3 lines.
 ```
 

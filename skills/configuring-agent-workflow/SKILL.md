@@ -1,6 +1,6 @@
 ---
 name: configuring-agent-workflow
-description: Configure or audit a repository's agent workflow so coding agents stop stalling between tasks and handle git commit/push safely without repetitive prompts, optionally with one git worktree per task that is deleted once merged. Works across any agent (AGENTS.md + optional Claude Code and Codex adapters) with local or cloud tasks (GitHub, Bitbucket, GitLab, Linear, Jira). Triggers - "configure agent workflow", "setup repo for tasks", "auto commit and push", "agent keeps stalling", "one worktree per task", "clean up merged worktrees", "audit AGENTS.md".
+description: Configure or audit a repository's agent workflow so coding agents stop stalling between tasks and handle git commit/push safely without repetitive prompts, with one branch per task, or optionally one git worktree per task that is deleted once merged. Works across any agent (AGENTS.md + optional Claude Code and Codex adapters) with local or cloud tasks (GitHub, Bitbucket, GitLab, Linear, Jira). Triggers - "configure agent workflow", "setup repo for tasks", "auto commit and push", "agent keeps stalling", "one branch per task", "one worktree per task", "clean up merged worktrees", "audit AGENTS.md".
 ---
 
 # Configuring Agent Workflow
@@ -30,7 +30,7 @@ Read [`references/interview-guide.md`](references/interview-guide.md) and run th
 2. **Execution cadence:** Continuous (autopilot), Guided without friction (always propose next task ready for `"ok"`), or Conservative.
 3. **Git policy:** Auto-commit + auto-push, Auto-commit only, or Manual — plus commit style and branch scope.
 4. **Security, scope & adapters:** Protected branches, mandatory verification commands before commit/push, secret protection, shared vs personal (`.local`) scope, and which adapters to install (universal core only, Claude Code permissions/hooks, Codex `config.toml`).
-5. **Task isolation:** one worktree per task, deleted once merged into the target branch (recommended), or the current checkout.
+5. **Task isolation:** one branch per task in the current checkout (recommended), one worktree per task (a second copy of the project's files on disk), or the current branch.
 
 Every autonomy and security choice must come from the user's explicit answer.
 
@@ -42,10 +42,10 @@ Present a short preview before writing any file:
 
 - Exact files to **create**, **merge** (stating what existing content is preserved), or **symlink**.
 - Active **security guardrails** (protected branches, blocked destructive commands, mandatory verification commands, secret protection).
-- With worktrees: the target branch, the local files copied into each one, and that merged worktrees and local branches are deleted without asking.
+- With worktrees: the target branch, that each task creates another copy of the project's files, the local files copied into each one, and that merged worktrees and local branches are deleted without asking.
 - Scope (committed vs `.gitignore`d personal overrides).
 
-Wait for the user's confirmation before proceeding to Phase 4.
+Wait for the user's confirmation before proceeding to Phase 4. Apply the setup itself in the current checkout, on a branch if the default branch is protected; never in a worktree unless 5B was chosen.
 
 ## 4. Apply
 

@@ -5,7 +5,7 @@ Agent skills for Claude Code, Codex and other agents that support `SKILL.md`.
 | Skill | What it does |
 |---|---|
 | [reviewing-app-flows](skills/reviewing-app-flows/SKILL.md) | Reviews every user flow of an app and reports failures and improvements, with a diagram per flow. |
-| [configuring-agent-workflow](skills/configuring-agent-workflow/SKILL.md) | Configures or audits a repo's agent workflow (local/cloud tasks, anti-stalling cadence, safe git commit/push, one worktree per task with cleanup after merge, and optional Claude Code / Codex adapters). |
+| [configuring-agent-workflow](skills/configuring-agent-workflow/SKILL.md) | Configures or audits a repo's agent workflow (local/cloud tasks, anti-stalling cadence, safe git commit/push, one branch per task or optional worktrees with cleanup after merge, and optional Claude Code / Codex adapters). |
 | [making-launch-videos](skills/making-launch-videos/SKILL.md) | Makes a narrated launch video of an app from its real screens, vertical and 4:5, with voice, captions and music. |
 
 ## Install

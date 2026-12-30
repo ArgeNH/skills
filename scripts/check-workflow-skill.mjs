@@ -249,6 +249,10 @@ const tests = {
     const parsed = JSON.parse(resDirty.stdout)
     assert.equal(parsed.decision, 'block')
     assert.match(parsed.reason, /changed\.txt/)
+
+    mkdirSync(join(dirty, 'sub'))
+    const resSub = runStopGate(join(dirty, 'sub'), { stop_hook_active: false, cwd: join(dirty, 'sub') })
+    assert.equal(JSON.parse(resSub.stdout).decision, 'block')
   },
 
   'require_clean_git in a non-git directory fails open without crashing'() {
@@ -333,6 +337,7 @@ const tests = {
     assert.match(content, /Continuous|Autopilot/i)
     assert.match(content, /Guided/i)
     assert.match(content, /Conservative/i)
+    assert.match(content, /git switch --no-track -c/)
     assert.match(content, /git worktree add/)
     assert.match(content, /clean-worktrees\.py --target/)
   },

@@ -16,7 +16,7 @@ Load this file during **Phase 4 (Apply)** only when the user selected the Claude
   .claude/settings.local.json
   CLAUDE.local.md
   ```
-- **Worktrees (when 5A is selected, for any agent):**
+- **Worktrees (when 5B is selected, for any agent):**
   1. Copy `<this-skill>/scripts/clean-worktrees.py` to `scripts/clean-worktrees.py` and commit it with the rest of the setup, so every worktree has it.
   2. Append only missing lines to `.gitignore`. Without them, the main checkout always looks dirty and the `Stop` hook blocks every turn:
      ```gitignore
@@ -84,7 +84,22 @@ Load this file during **Phase 4 (Apply)** only when the user selected the Claude
 }
 ```
 
-### Worktree Permissions (5A)
+### Branch Permissions (5A)
+
+Merge these on top of the Git policy above:
+```json
+{
+  "permissions": {
+    "allow": [
+      "Bash(git fetch *)",
+      "Bash(git switch --no-track -c *)",
+      "Bash(git branch -d *)"
+    ]
+  }
+}
+```
+
+### Worktree Permissions (5B)
 
 Merge these on top of the Git policy above. The script checks the merge itself, so do not allow `git branch -D` or `git worktree remove`:
 ```json
@@ -123,7 +138,7 @@ Worktrees go in `.claude/worktrees/` because Claude Code asks for approval befor
    - Set `require_clean_git` to `true` only when the user chose auto-commit (3A or 3B).
    - Set `check_tasks_file` to `true` only when using local or hybrid `TASKS.md`.
    - Set `verify_cmd` to a fast command (array or string, e.g. `["npm", "test"]`) only if the user explicitly wants the `Stop` hook to re-run verification automatically; otherwise keep `null` so verification stays fast and under agent control.
-3. Register the hook in `.claude/settings[.local].json`:
+3. Register the hook in `.claude/settings[.local].json`. Keep `$CLAUDE_PROJECT_DIR`: with a relative path, Python exits 2 from a subfolder, which blocks the stop:
 ```json
 {
   "hooks": {
@@ -132,7 +147,7 @@ Worktrees go in `.claude/worktrees/` because Claude Code asks for approval befor
         "hooks": [
           {
             "type": "command",
-            "command": "python3 .claude/hooks/stop-gate.py"
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/stop-gate.py\""
           }
         ]
       }
@@ -170,13 +185,13 @@ Add under `hooks.Notification` only if the user opted in:
 
 **Important:** Use only `"on-request"` or `"never"` for `approval_policy` (legacy/retired policy values cause Codex startup errors).
 
-- **Any auto-commit policy (3A, 3B), worktrees (5A), or Guided / Conservative (2B, 2C):**
+- **Any auto-commit policy (3A, 3B), task branches or worktrees (5A, 5B), or Guided / Conservative (2B, 2C):**
 ```toml
 sandbox_mode = "workspace-write"
 approval_policy = "on-request"
 ```
 
-- **Continuous with manual Git and no worktrees (2A + 3C + 5B):**
+- **Continuous with manual Git on the current branch (2A + 3C + 5C):**
 ```toml
 sandbox_mode = "workspace-write"
 approval_policy = "never"
